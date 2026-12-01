@@ -197,15 +197,40 @@ public class DataInitializer implements ApplicationRunner {
         seedProduct("iPhone 16 Pro — 256GB",
                 "Apple A18 Pro, 6.3\" Super Retina XDR, Pro camera system with 5x Telephoto. Titanium design in Desert Titanium.",
                 "Apple", "Smartphones", "4899000.00", 18,
-                "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=600&q=80");
+                List.of(
+                        "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1510557880182-3d4d4388a8e5?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=1200&q=80"
+                ));
         seedProduct("iPhone 16 — 128GB",
                 "A18 chip, Camera Control, longer battery life, and Action Button. Everyday flagship in Ultramarine.",
                 "Apple", "Smartphones", "3299000.00", 28,
-                "https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?auto=format&fit=crop&w=600&q=80");
+                List.of(
+                        "https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1601784551446-20c9e07cdbdb?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1605236453806-6ff36851218e?auto=format&fit=crop&w=1200&q=80"
+                ));
         seedProduct("iPhone 17 Pro Max — 256GB",
                 "Largest Pro display, advanced camera stack, and all-day battery. Latest Apple flagship for creators and power users.",
                 "Apple", "Smartphones", "5899000.00", 12,
-                "https://images.unsplash.com/photo-1759820940611-facb87e629d8?auto=format&fit=crop&w=600&q=80");
+                List.of(
+                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247381/pixel-tech/products/iphone-18-pro-model-unselect-gallery-1-202609-22a5861e.webp",
+                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247383/pixel-tech/products/iphone-18-pro-model-unselect-gallery-2-202609-92dadce4.webp",
+                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247358/pixel-tech/products/iphone-18-pro-finish-select-202609-6-9inch-black-975868e5.webp",
+                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247359/pixel-tech/products/iphone-18-pro-finish-select-202609-6-9inch-black-av1-287a570e.webp",
+                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247360/pixel-tech/products/iphone-18-pro-finish-select-202609-6-9inch-black-av2-ed432c8d.webp",
+                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247361/pixel-tech/products/iphone-18-pro-finish-select-202609-6-9inch-burgundy-615d5bf5.webp",
+                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247362/pixel-tech/products/iphone-18-pro-finish-select-202609-6-9inch-burgundy-av1-2f696fb7.webp",
+                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247363/pixel-tech/products/iphone-18-pro-finish-select-202609-6-9inch-burgundy-av2-c79a9815.webp",
+                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247364/pixel-tech/products/iphone-18-pro-finish-select-202609-6-9inch-glacier-3f3bbb92.webp",
+                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247364/pixel-tech/products/iphone-18-pro-finish-select-202609-6-9inch-glacier-av1-2cf90f3d.webp",
+                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247366/pixel-tech/products/iphone-18-pro-finish-select-202609-6-9inch-glacier-av2-59af19a0.webp",
+                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247366/pixel-tech/products/iphone-18-pro-finish-select-202609-6-9inch-silver-fefb474d.webp",
+                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247367/pixel-tech/products/iphone-18-pro-finish-select-202609-6-9inch-silver-av1-c8703f2a.webp",
+                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247368/pixel-tech/products/iphone-18-pro-finish-select-202609-6-9inch-silver-av2-ab480a55.webp"
+                ));
         seedProduct("iPhone 18 Pro Max — 256GB",
                 "6.9\" Super Retina XDR, next-gen Pro camera system, and all-day battery. Finishes: Black, Silver, Glacier, and Burgundy.",
                 "Apple", "Smartphones", "6499000.00", 10,
@@ -308,7 +333,12 @@ public class DataInitializer implements ApplicationRunner {
         seedProduct("Samsung Galaxy S25 Ultra — 256GB",
                 "Dynamic AMOLED 2X, S Pen, and pro-grade zoom cameras. Android flagship with DeX and long battery life.",
                 "Samsung", "Smartphones", "4599000.00", 16,
-                "https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?auto=format&fit=crop&w=600&q=80");
+                List.of(
+                        "https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1610792516307-ea5acd9c3b00?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=1200&q=80"
+                ));
         seedProduct("MacBook Air M5",
                 "M5 Liquid Retina laptop with silent fanless design and all-day battery. Choose 13\" or 15\", memory, and storage. Finishes: Midnight, Starlight, Silver, and Sky Blue.",
                 "Apple", "Laptops", "4299000.00", 14,
@@ -441,15 +471,30 @@ public class DataInitializer implements ApplicationRunner {
         seedProduct("ASUS ROG Strix G16",
                 "High-refresh gaming laptop with discrete RTX GPU, RGB keyboard, and advanced cooling for esports and creators.",
                 "ASUS", "Laptops", "5499000.00", 9,
-                "https://images.unsplash.com/photo-1603302576837-37561b2e2302?auto=format&fit=crop&w=600&q=80");
+                List.of(
+                        "https://images.unsplash.com/photo-1603302576837-37561b2e2302?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1593640408182-31c70c8268f5?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1525547719571-a2d4ac8945e2?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=1200&q=80"
+                ));
         seedProduct("AirPods Pro 2 (USB-C)",
                 "Active Noise Cancellation, Adaptive Audio, Spatial Audio, and MagSafe charging case with USB-C.",
                 "Apple", "Audio / Headphones", "899000.00", 40,
-                "https://images.unsplash.com/photo-1600294037681-c80b4cb5b434?auto=format&fit=crop&w=600&q=80");
+                List.of(
+                        "https://images.unsplash.com/photo-1600294037681-c80b4cb5b434?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1606220945770-b5b6c2c55bf1?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1572569511254-d8f925fe2cbb?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=1200&q=80"
+                ));
         seedProduct("Apple Watch Series 10 — 46mm",
                 "Thinner aluminum case, brighter Always-On Retina, sleep apnea notifications, and all-day battery.",
                 "Apple", "Smartwatches / Wearables", "1599000.00", 22,
-                "https://images.unsplash.com/photo-1434493789847-2f02dc6ca35d?auto=format&fit=crop&w=600&q=80");
+                List.of(
+                        "https://images.unsplash.com/photo-1434493789847-2f02dc6ca35d?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1551816230-ef5deaedf9ad?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=1200&q=80"
+                ));
         seedProduct("iPad Pro M5",
                 "Ultra Retina XDR (tandem OLED) with M5, Apple Pencil Pro support, and an ultrasleek design. Choose 11\" or 13\", storage, and finish. Finishes: Silver and Space Black.",
                 "Apple", "Tablets", "3899000.00", 14,
@@ -545,11 +590,21 @@ public class DataInitializer implements ApplicationRunner {
         seedProduct("Sony WH-1000XM5",
                 "Industry-leading noise cancelling headphones with 30-hour battery and multipoint Bluetooth.",
                 "Sony", "Audio / Headphones", "1299000.00", 20,
-                "https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?auto=format&fit=crop&w=600&q=80");
+                List.of(
+                        "https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1484704849700-f032a568e944?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=1200&q=80"
+                ));
         seedProduct("Samsung Galaxy Tab S9 — 128GB",
                 "AMOLED tablet with included S Pen, DeX mode, and IP68 durability for work and media.",
                 "Samsung", "Tablets", "2199000.00", 14,
-                "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=600&q=80");
+                List.of(
+                        "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1561154464-82e9adf32764?auto=format&fit=crop&w=1200&q=80",
+                        "https://images.unsplash.com/photo-1587033411391-5d9e51cce501?auto=format&fit=crop&w=1200&q=80"
+                ));
     }
 
     /** Soft-delete older fictional demo SKUs + leftover Aura Fresh grocery rows. */
