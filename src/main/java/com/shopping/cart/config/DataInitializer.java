@@ -400,10 +400,10 @@ public class DataInitializer implements ApplicationRunner {
                 "Dynamic AMOLED 2X, S Pen, and pro-grade zoom cameras. Android flagship with DeX and long battery life.",
                 "Samsung", "Smartphones", "4599000.00", 16,
                 List.of(
-                        "https://commons.wikimedia.org/wiki/Special:FilePath/Samsung%20Galaxy%20S25%20Ultra%20Titanium%20Silverblue.jpg?width=1400",
-                        "https://commons.wikimedia.org/wiki/Special:FilePath/Rear%20view%20of%20the%20Samsung%20Galaxy%20S25%20Ultra%20smartphone.jpg?width=1400",
-                        "https://commons.wikimedia.org/wiki/Special:FilePath/Samsung%20Galaxy%20S25%20Ultra%20smartphone%20-%20side%20view.jpg?width=1400",
-                        "https://commons.wikimedia.org/wiki/Special:FilePath/Samsung%20Galaxy%20S25%20Ultra%20smartphone%20-%20bottom%20view.jpg?width=1400"
+                        "https://images.samsung.com/is/image/samsung/p6pim/uk/2501/gallery/uk-galaxy-s25-s938-sm-s938bzbdeub-544815197?$1164_776_JPG$",
+                        "https://images.samsung.com/uk/smartphones/galaxy-s25-ultra/buy/04_Color-Selection/04_1_Basic-Color/Color-Selection_Titanium-Silverblue_PC.png",
+                        "https://images.samsung.com/is/image/samsung/p6pim/uk/2501/gallery/uk-galaxy-s25-s938-sm-s938bzkdeub-544815309?$1164_776_JPG$",
+                        "https://images.samsung.com/uk/smartphones/galaxy-s25-ultra/buy/04_Color-Selection/04_1_Basic-Color/Color-Selection_Titanium-Black_PC.png"
                 ));
         seedProduct("MacBook Air M5",
                 "M5 Liquid Retina laptop with silent fanless design and all-day battery. Choose 13\" or 15\", memory, and storage. Finishes: Midnight, Starlight, Silver, and Sky Blue.",
@@ -657,8 +657,10 @@ public class DataInitializer implements ApplicationRunner {
                 "AMOLED tablet with included S Pen, DeX mode, and IP68 durability for work and media.",
                 "Samsung", "Tablets", "2199000.00", 14,
                 List.of(
-                        "https://commons.wikimedia.org/wiki/Special:FilePath/20230729%20%EC%82%BC%EC%84%B1%20%EA%B0%A4%EB%9F%AD%EC%8B%9C%20%ED%83%AD%20S9.jpg?width=1400",
-                        "https://commons.wikimedia.org/wiki/Special:FilePath/Samsung%20Galaxy%20Tab%20S9.png?width=1400"
+                        "https://images.samsung.com/is/image/samsung/p6pim/ca/sm-x710nzaaxac/gallery/ca-galaxy-tab-s9-wifi-x710-sm-x710nzaaxac-538137586?$1164_776_JPG$",
+                        "https://images.samsung.com/is/image/samsung/p6pim/ca/sm-x710nzaaxac/gallery/ca-galaxy-tab-s9-wifi-x710-sm-x710nzaaxac-538137599?$1164_776_JPG$",
+                        "https://images.samsung.com/is/image/samsung/p6pim/ca/sm-x710nzaaxac/gallery/ca-galaxy-tab-s9-wifi-x710-sm-x710nzaaxac-538137625?$1164_776_JPG$",
+                        "https://images.samsung.com/is/image/samsung/p6pim/ca/sm-x710nzaaxac/gallery/ca-galaxy-tab-s9-wifi-x710-sm-x710nzaaxac-538137631?$1164_776_JPG$"
                 ));
     }
 
