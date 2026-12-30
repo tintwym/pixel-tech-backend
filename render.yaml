@@ -6,8 +6,9 @@ services:
   - type: web
     name: pixel-tech-api
     runtime: docker
-    # Starter stays awake (free sleeps after ~15m idle → 30–60s cold starts).
-    plan: starter
+    # Free sleeps after ~15m idle; RenderKeepAlive limits that during active hours.
+    # Use "starter" (paid) for a guaranteed always-on API.
+    plan: free
     region: singapore
     dockerfilePath: ./Dockerfile
     dockerContext: .

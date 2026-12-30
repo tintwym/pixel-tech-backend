@@ -15,12 +15,20 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 
 @Component
@@ -32,6 +40,7 @@ public class DataInitializer implements ApplicationRunner {
     private final UserRepository userRepository;
     private final PromoCodeRepository promoCodeRepository;
     private final TransactionTemplate transactionTemplate;
+    private final JdbcTemplate jdbcTemplate;
 
     @Value("${app.admin.seed-username:}")
     private String adminSeedUsername;
@@ -44,7 +53,9 @@ public class DataInitializer implements ApplicationRunner {
             ProductRepository productRepository,
             UserRepository userRepository,
             PromoCodeRepository promoCodeRepository,
-            PlatformTransactionManager transactionManager) {
+            PlatformTransactionManager transactionManager,
+            JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
         this.roleRepository = roleRepository;
         this.productRepository = productRepository;
         this.userRepository = userRepository;
@@ -52,19 +63,76 @@ public class DataInitializer implements ApplicationRunner {
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
+    /** Bump to force a full re-seed even when the seed code is unchanged. */
+    private static final String SEED_VERSION = "1";
+    private static final String SEED_STATE_KEY = "catalog";
+
+    private boolean seedFailed;
+
     @Override
     public void run(ApplicationArguments args) {
         log.info("DataInitializer starting");
         // Commit each seed step separately so one failure cannot roll back new SKUs
         // (important with Neon pooler + long startup transactions).
-        runInTransaction(() -> seedRole("User"));
-        runInTransaction(() -> seedRole("Admin"));
-        renameCatalogTitles();
-        seedSampleProducts();
-        backfillMissingBrandCategory();
+        runInTransaction(() -> {
+            seedRole("User");
+            seedRole("Admin");
+        });
+
+        String fingerprint = seedFingerprint();
+        if (fingerprint != null && fingerprint.equals(appliedFingerprint())) {
+            // Render cold starts happen often; skip ~100 Neon round trips when nothing changed.
+            log.info("Catalog seed already applied, skipping");
+        } else {
+            seedFailed = false;
+            renameCatalogTitles();
+            seedSampleProducts();
+            backfillMissingBrandCategory();
+            if (fingerprint != null && !seedFailed) {
+                recordFingerprint(fingerprint);
+            }
+        }
+
         runInTransaction(this::seedAdminUser);
         runInTransaction(this::seedPromoCodes);
         log.info("DataInitializer finished");
+    }
+
+    /** Hash of this class's bytecode, so any edit to the seed data triggers one re-seed. */
+    private String seedFingerprint() {
+        try (InputStream in = DataInitializer.class.getResourceAsStream("DataInitializer.class")) {
+            if (in == null) return null;
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            digest.update(SEED_VERSION.getBytes(StandardCharsets.UTF_8));
+            digest.update(in.readAllBytes());
+            return HexFormat.of().formatHex(digest.digest());
+        } catch (IOException | NoSuchAlgorithmException e) {
+            log.warn("Could not fingerprint seed data: {}", e.toString());
+            return null;
+        }
+    }
+
+    private String appliedFingerprint() {
+        try {
+            jdbcTemplate.execute("CREATE TABLE IF NOT EXISTS app_seed_state ("
+                    + "seed_key VARCHAR(64) PRIMARY KEY, fingerprint VARCHAR(64) NOT NULL)");
+            List<String> rows = jdbcTemplate.queryForList(
+                    "SELECT fingerprint FROM app_seed_state WHERE seed_key = ?", String.class, SEED_STATE_KEY);
+            return rows.isEmpty() ? null : rows.get(0);
+        } catch (DataAccessException e) {
+            log.warn("Could not read seed state, running full seed: {}", e.toString());
+            return null;
+        }
+    }
+
+    private void recordFingerprint(String fingerprint) {
+        try {
+            jdbcTemplate.update("INSERT INTO app_seed_state (seed_key, fingerprint) VALUES (?, ?) "
+                    + "ON CONFLICT (seed_key) DO UPDATE SET fingerprint = EXCLUDED.fingerprint",
+                    SEED_STATE_KEY, fingerprint);
+        } catch (DataAccessException e) {
+            log.warn("Could not record seed state: {}", e.toString());
+        }
     }
 
     /** One-time renames so existing Neon rows pick up chip details in the catalog title. */
@@ -198,26 +266,24 @@ public class DataInitializer implements ApplicationRunner {
                 "Apple A18 Pro, 6.3\" Super Retina XDR, Pro camera system with 5x Telephoto. Titanium design in Desert Titanium.",
                 "Apple", "Smartphones", "4899000.00", 18,
                 List.of(
-                        "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1510557880182-3d4d4388a8e5?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=1200&q=80"
+                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247383/pixel-tech/products/iphone-18-pro-model-unselect-gallery-2-202609-92dadce4.webp",
+                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247381/pixel-tech/products/iphone-18-pro-model-unselect-gallery-1-202609-22a5861e.webp"
                 ));
         seedProduct("iPhone 16 — 128GB",
                 "A18 chip, Camera Control, longer battery life, and Action Button. Everyday flagship in Ultramarine.",
                 "Apple", "Smartphones", "3299000.00", 28,
                 List.of(
-                        "https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1601784551446-20c9e07cdbdb?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1605236453806-6ff36851218e?auto=format&fit=crop&w=1200&q=80"
+                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247047/pixel-tech/products/iphone-17-finish-unselect-gallery-1-202509-14770efc-b2a5-49b1-beb8-f5372a10e49e.jpg",
+                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247048/pixel-tech/products/iphone-17-finish-unselect-gallery-2-202509-efd4a88e-6e6a-4d2c-af2e-01bcd76b4bd3.jpg",
+                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247049/pixel-tech/products/iphone-17-finish-unselect-gallery-3-202509-b953e53e-8e11-4bb7-b933-5e5bec75d79f.jpg",
+                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247050/pixel-tech/products/iphone-17-finish-unselect-gallery-4-202509-f3a35011-6beb-4e2e-8c0c-b44a676ff493.jpg"
                 ));
         seedProduct("iPhone 17 Pro Max — 256GB",
                 "Largest Pro display, advanced camera stack, and all-day battery. Latest Apple flagship for creators and power users.",
                 "Apple", "Smartphones", "5899000.00", 12,
                 List.of(
-                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247381/pixel-tech/products/iphone-18-pro-model-unselect-gallery-1-202609-22a5861e.webp",
                         "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247383/pixel-tech/products/iphone-18-pro-model-unselect-gallery-2-202609-92dadce4.webp",
+                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247381/pixel-tech/products/iphone-18-pro-model-unselect-gallery-1-202609-22a5861e.webp",
                         "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247358/pixel-tech/products/iphone-18-pro-finish-select-202609-6-9inch-black-975868e5.webp",
                         "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247359/pixel-tech/products/iphone-18-pro-finish-select-202609-6-9inch-black-av1-287a570e.webp",
                         "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247360/pixel-tech/products/iphone-18-pro-finish-select-202609-6-9inch-black-av2-ed432c8d.webp",
@@ -235,8 +301,8 @@ public class DataInitializer implements ApplicationRunner {
                 "6.9\" Super Retina XDR, next-gen Pro camera system, and all-day battery. Finishes: Black, Silver, Glacier, and Burgundy.",
                 "Apple", "Smartphones", "6499000.00", 10,
                 List.of(
-                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247381/pixel-tech/products/iphone-18-pro-model-unselect-gallery-1-202609-22a5861e.webp",
                         "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247383/pixel-tech/products/iphone-18-pro-model-unselect-gallery-2-202609-92dadce4.webp",
+                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247381/pixel-tech/products/iphone-18-pro-model-unselect-gallery-1-202609-22a5861e.webp",
                         "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247358/pixel-tech/products/iphone-18-pro-finish-select-202609-6-9inch-black-975868e5.webp",
                         "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247359/pixel-tech/products/iphone-18-pro-finish-select-202609-6-9inch-black-av1-287a570e.webp",
                         "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247360/pixel-tech/products/iphone-18-pro-finish-select-202609-6-9inch-black-av2-ed432c8d.webp",
@@ -254,8 +320,8 @@ public class DataInitializer implements ApplicationRunner {
                 "6.3\" Super Retina XDR, Pro camera system, and titanium design. Finishes: Black, Silver, Glacier, and Burgundy.",
                 "Apple", "Smartphones", "5899000.00", 14,
                 List.of(
-                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247381/pixel-tech/products/iphone-18-pro-model-unselect-gallery-1-202609-22a5861e.webp",
                         "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247383/pixel-tech/products/iphone-18-pro-model-unselect-gallery-2-202609-92dadce4.webp",
+                        "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247381/pixel-tech/products/iphone-18-pro-model-unselect-gallery-1-202609-22a5861e.webp",
                         "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247370/pixel-tech/products/iphone-18-pro-finish-select-202609-6-3inch-black-fa73017a.webp",
                         "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247371/pixel-tech/products/iphone-18-pro-finish-select-202609-6-3inch-black-av1-31f88d36.webp",
                         "https://res.cloudinary.com/diqkh6yqr/image/upload/v1793247371/pixel-tech/products/iphone-18-pro-finish-select-202609-6-3inch-black-av2-b17481d6.webp",
@@ -334,10 +400,10 @@ public class DataInitializer implements ApplicationRunner {
                 "Dynamic AMOLED 2X, S Pen, and pro-grade zoom cameras. Android flagship with DeX and long battery life.",
                 "Samsung", "Smartphones", "4599000.00", 16,
                 List.of(
-                        "https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1610792516307-ea5acd9c3b00?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1565849904461-04a58ad377e0?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=1200&q=80"
+                        "https://commons.wikimedia.org/wiki/Special:FilePath/Samsung%20Galaxy%20S25%20Ultra%20Titanium%20Silverblue.jpg?width=1400",
+                        "https://commons.wikimedia.org/wiki/Special:FilePath/Rear%20view%20of%20the%20Samsung%20Galaxy%20S25%20Ultra%20smartphone.jpg?width=1400",
+                        "https://commons.wikimedia.org/wiki/Special:FilePath/Samsung%20Galaxy%20S25%20Ultra%20smartphone%20-%20side%20view.jpg?width=1400",
+                        "https://commons.wikimedia.org/wiki/Special:FilePath/Samsung%20Galaxy%20S25%20Ultra%20smartphone%20-%20bottom%20view.jpg?width=1400"
                 ));
         seedProduct("MacBook Air M5",
                 "M5 Liquid Retina laptop with silent fanless design and all-day battery. Choose 13\" or 15\", memory, and storage. Finishes: Midnight, Starlight, Silver, and Sky Blue.",
@@ -472,28 +538,22 @@ public class DataInitializer implements ApplicationRunner {
                 "High-refresh gaming laptop with discrete RTX GPU, RGB keyboard, and advanced cooling for esports and creators.",
                 "ASUS", "Laptops", "5499000.00", 9,
                 List.of(
-                        "https://images.unsplash.com/photo-1603302576837-37561b2e2302?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1593640408182-31c70c8268f5?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1525547719571-a2d4ac8945e2?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=1200&q=80"
+                        "https://images.unsplash.com/photo-1603302576837-37561b2e2302?auto=format&fit=crop&w=1200&q=80"
                 ));
         seedProduct("AirPods Pro 2 (USB-C)",
                 "Active Noise Cancellation, Adaptive Audio, Spatial Audio, and MagSafe charging case with USB-C.",
                 "Apple", "Audio / Headphones", "899000.00", 40,
                 List.of(
                         "https://images.unsplash.com/photo-1600294037681-c80b4cb5b434?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1606220945770-b5b6c2c55bf1?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1572569511254-d8f925fe2cbb?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=1200&q=80"
+                        "https://images.unsplash.com/photo-1572569511254-d8f925fe2cbb?auto=format&fit=crop&w=1200&q=80"
                 ));
         seedProduct("Apple Watch Series 10 — 46mm",
                 "Thinner aluminum case, brighter Always-On Retina, sleep apnea notifications, and all-day battery.",
                 "Apple", "Smartwatches / Wearables", "1599000.00", 22,
                 List.of(
-                        "https://images.unsplash.com/photo-1434493789847-2f02dc6ca35d?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1551816230-ef5deaedf9ad?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&w=1200&q=80"
+                        "https://commons.wikimedia.org/wiki/Special:FilePath/Apple%20Watch%20Series%2010.jpg?width=1400",
+                        "https://commons.wikimedia.org/wiki/Special:FilePath/Apple%20Watch%20Series%2010.png?width=1400",
+                        "https://commons.wikimedia.org/wiki/Special:FilePath/Apple%20Watch%2010.jpg?width=1400"
                 ));
         seedProduct("iPad Pro M5",
                 "Ultra Retina XDR (tandem OLED) with M5, Apple Pencil Pro support, and an ultrasleek design. Choose 11\" or 13\", storage, and finish. Finishes: Silver and Space Black.",
@@ -591,19 +651,14 @@ public class DataInitializer implements ApplicationRunner {
                 "Industry-leading noise cancelling headphones with 30-hour battery and multipoint Bluetooth.",
                 "Sony", "Audio / Headphones", "1299000.00", 20,
                 List.of(
-                        "https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1484704849700-f032a568e944?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=1200&q=80"
+                        "https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?auto=format&fit=crop&w=1200&q=80"
                 ));
         seedProduct("Samsung Galaxy Tab S9 — 128GB",
                 "AMOLED tablet with included S Pen, DeX mode, and IP68 durability for work and media.",
                 "Samsung", "Tablets", "2199000.00", 14,
                 List.of(
-                        "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1561154464-82e9adf32764?auto=format&fit=crop&w=1200&q=80",
-                        "https://images.unsplash.com/photo-1587033411391-5d9e51cce501?auto=format&fit=crop&w=1200&q=80"
+                        "https://commons.wikimedia.org/wiki/Special:FilePath/20230729%20%EC%82%BC%EC%84%B1%20%EA%B0%A4%EB%9F%AD%EC%8B%9C%20%ED%83%AD%20S9.jpg?width=1400",
+                        "https://commons.wikimedia.org/wiki/Special:FilePath/Samsung%20Galaxy%20Tab%20S9.png?width=1400"
                 ));
     }
 
@@ -713,6 +768,7 @@ public class DataInitializer implements ApplicationRunner {
                         name, brand, category, imageUrls.size());
             });
         } catch (Exception e) {
+            seedFailed = true;
             log.error("Failed to seed product {}: {}", name, e.toString());
         }
     }

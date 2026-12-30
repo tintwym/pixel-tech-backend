@@ -39,7 +39,7 @@ Database: **[Neon](https://neon.tech)** PostgreSQL (external — not hosted on R
 5. Health check path: `/actuator/health`  
 6. Add env vars (table below) → **Create Web Service**
 
-Copy the service URL, e.g. `https://pixel-tech-api.onrender.com`.
+Copy the service URL, e.g. `https://pixel-tech-backend.onrender.com`.
 
 ## Environment variables (Render)
 
@@ -89,7 +89,13 @@ curl https://YOUR-SERVICE.onrender.com/api/products/index
 
 Expect JSON from `/api/products/index`, not HTML.
 
-> **Plan:** use **Starter** (set in `render.yaml`) so the API stays awake. Free sleeps after ~15 minutes idle and the first request can take 30–60s. If you stay on Free, enable the `Render keep-alive` GitHub Action and set repo variable `RENDER_HEALTH_URL` to `https://YOUR-SERVICE.onrender.com/actuator/health`.
+> **Plan:** `render.yaml` uses **Free**, which sleeps after ~15 minutes idle.
+>
+> - The `Render keep-alive` GitHub Action wakes the API hourly during the day (GitHub may delay runs). Override the target with repo variable `RENDER_HEALTH_URL`.
+> - Once awake, `RenderKeepAlive` pings `RENDER_EXTERNAL_URL/actuator/health/liveness` every 10 minutes from 08:00 to 24:00 Asia/Yangon. Tune with `KEEPALIVE_ENABLED`, `KEEPALIVE_START_HOUR`, `KEEPALIVE_END_HOUR`, `KEEPALIVE_ZONE`. This uses about 500 of Render's 750 free hours per month; narrow the window if the workspace has other free services.
+> - The Docker image ships a CDS archive and fast-startup JVM flags, so `JAVA_TOOL_OPTIONS` is optional.
+> - `DataInitializer` re-seeds only when its code changes (tracked in `app_seed_state`). To force a re-seed, bump `SEED_VERSION` or `DELETE FROM app_seed_state`.
+> - For a guaranteed always-on API, switch to **Starter** (paid).
 
 ## Admin catalog
 
@@ -107,6 +113,6 @@ Expect JSON from `/api/products/index`, not HTML.
 |---------|-----|
 | CORS error | `APP_FRONTEND_BASE_URL` must match your Vercel origin exactly |
 | `DATABASE_URL is not set` on startup | Add `DATABASE_URL` in Render → Environment |
-| Cold start slow / 502 on first hit | Upgrade to Starter (always-on), or enable keep-alive workflow + `RENDER_HEALTH_URL` |
+| Cold start slow / 502 on first hit | Run the `Render keep-alive` workflow manually, widen `KEEPALIVE_*` hours, or upgrade to Starter |
 | Build fails | Run `docker build .` locally; ensure repo root has `Dockerfile` |
 | Container failed to start | Check Render logs; usually missing `DATABASE_URL` or `JWT_SECRET` |
